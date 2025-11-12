@@ -1,0 +1,1200 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Noma 评估看板</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+            background: #0f172a;
+            color: #e2e8f0;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            padding: 30px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+            box-shadow: 0 8px 24px rgba(16, 185, 129, 0.3);
+        }
+
+        header h1 {
+            font-size: 36px;
+            margin-bottom: 10px;
+        }
+
+        header p {
+            opacity: 0.9;
+            font-size: 16px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: #1e293b;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            border: 1px solid #334155;
+        }
+
+        .card h3 {
+            font-size: 14px;
+            color: #94a3b8;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .card .value {
+            font-size: 42px;
+            font-weight: bold;
+            background: linear-gradient(135deg, #10b981 0%, #14b8a6 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .card .subtitle {
+            font-size: 14px;
+            color: #64748b;
+            margin-top: 8px;
+        }
+
+        .chart-container {
+            background: #1e293b;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 30px;
+            border: 1px solid #334155;
+        }
+
+        .chart-container h2 {
+            margin-bottom: 20px;
+            color: #f1f5f9;
+        }
+
+        .chart-wrapper {
+            position: relative;
+            height: 200px;
+        }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #334155;
+            padding-bottom: 10px;
+        }
+
+        .tab {
+            padding: 10px 20px;
+            background: transparent;
+            border: none;
+            color: #94a3b8;
+            cursor: pointer;
+            border-radius: 6px 6px 0 0;
+            transition: all 0.3s;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .tab.active {
+            background: #10b981;
+            color: white;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .test-list {
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .test-item {
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 12px;
+            transition: all 0.3s;
+        }
+
+        .test-item:hover {
+            border-color: #10b981;
+            transform: translateX(4px);
+        }
+
+        .test-item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .test-name {
+            font-weight: 600;
+            font-size: 16px;
+        }
+
+        .test-score {
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .test-score.good { color: #10b981; }
+        .test-score.medium { color: #f59e0b; }
+        .test-score.poor { color: #ef4444; }
+
+        .test-meta {
+            display: flex;
+            gap: 12px;
+            font-size: 13px;
+            color: #64748b;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .badge.success {
+            background: #10b981;
+            color: white;
+        }
+
+        .badge.failure {
+            background: #ef4444;
+            color: white;
+        }
+
+        .badge.timeout {
+            background: #f59e0b;
+            color: white;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 60px 20px;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid #334155;
+            border-top-color: #10b981;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: transform 0.2s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(16, 185, 129, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .actions {
+            margin-bottom: 20px;
+            display: flex;
+            gap: 12px;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            overflow: auto;
+        }
+
+        .modal.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: #1e293b;
+            border-radius: 12px;
+            padding: 30px;
+            max-width: 900px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            border: 1px solid #334155;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #334155;
+        }
+
+        .modal-header h2 {
+            margin: 0;
+            color: #f1f5f9;
+        }
+
+        .close {
+            color: #94a3b8;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+            background: none;
+            border: none;
+            padding: 0;
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .close:hover {
+            color: #e2e8f0;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #e2e8f0;
+            font-weight: 500;
+        }
+
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 10px;
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 6px;
+            color: #e2e8f0;
+            font-size: 14px;
+            font-family: inherit;
+        }
+
+        .form-group textarea {
+            min-height: 80px;
+            resize: vertical;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #10b981;
+        }
+
+        .json-editor {
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            min-height: 150px;
+        }
+
+        .test-item {
+            cursor: pointer;
+        }
+
+        .test-item:hover {
+            border-color: #10b981;
+            transform: translateX(4px);
+        }
+
+        .log-section {
+            margin-bottom: 20px;
+        }
+
+        .log-section h3 {
+            color: #10b981;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+
+        .log-content {
+            background: #0f172a;
+            padding: 15px;
+            border-radius: 6px;
+            border: 1px solid #334155;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            max-height: 400px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .test-case-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .btn-small {
+            padding: 6px 12px;
+            font-size: 12px;
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+        }
+
+        .error {
+            background: #7f1d1d;
+            color: #fecaca;
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border: 1px solid #991b1b;
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Noma 评估看板</h1>
+            <p>实时监控工作流编排系统的性能和质量指标</p>
+        </header>
+
+        <div id="errorContainer"></div>
+
+        <div class="actions">
+            <button class="btn" onclick="refreshData()">刷新数据</button>
+            <button class="btn" onclick="runAllTests()">运行所有测试</button>
+        </div>
+
+        <div id="loadingIndicator" class="loading" style="display:none;">
+            <div class="spinner"></div>
+            <p>加载数据中...</p>
+        </div>
+
+        <div id="dashboard" style="display:none;">
+            <!-- 指标卡片 -->
+            <div class="grid">
+                <div class="card">
+                    <h3>总测试数</h3>
+                    <div class="value" id="totalTests">0</div>
+                    <div class="subtitle">已运行测试用例</div>
+                </div>
+                <div class="card">
+                    <h3>成功率</h3>
+                    <div class="value" id="successRate">0%</div>
+                    <div class="subtitle">测试通过比例</div>
+                </div>
+                <div class="card">
+                    <h3>平均评分</h3>
+                    <div class="value" id="avgScore">0</div>
+                    <div class="subtitle">综合质量评分</div>
+                </div>
+                <div class="card">
+                    <h3>平均耗时</h3>
+                    <div class="value" id="avgTime">0ms</div>
+                    <div class="subtitle">任务执行时间</div>
+                </div>
+            </div>
+
+            <!-- 标签页 -->
+            <div class="tabs">
+                <button class="tab active" onclick="switchTab('history')">历史记录</button>
+                <button class="tab" onclick="switchTab('tests')">测试用例</button>
+                <button class="tab" onclick="switchTab('details')">详细指标</button>
+            </div>
+
+            <!-- 历史记录标签页 -->
+            <div id="history-tab" class="tab-content active">
+                <div class="card">
+                    <h3>最近执行</h3>
+                    <div id="historyList" class="test-list"></div>
+                </div>
+            </div>
+
+            <!-- 测试用例标签页 -->
+            <div id="tests-tab" class="tab-content">
+                <div class="card">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                        <h3 style="margin: 0;">可用测试用例</h3>
+                        <button class="btn" onclick="showCreateTestCaseModal()">添加测试用例</button>
+                    </div>
+                    <div id="testCasesList" class="test-list"></div>
+                </div>
+            </div>
+
+            <!-- 详细指标标签页 -->
+            <div id="details-tab" class="tab-content">
+                <div class="charts-grid">
+                    <div class="chart-container">
+                        <h2>维度评分</h2>
+                        <div class="chart-wrapper">
+                            <canvas id="dimensionChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <h2>成功率分布</h2>
+                        <div class="chart-wrapper">
+                            <canvas id="successChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 创建测试用例模态框 -->
+    <div id="createTestCaseModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>创建新测试用例</h2>
+                <button class="close" onclick="closeCreateTestCaseModal()">&times;</button>
+            </div>
+            <form id="createTestCaseForm" onsubmit="handleCreateTestCase(event)">
+                <div class="form-group">
+                    <label>测试ID *</label>
+                    <input type="text" id="testId" required placeholder="例如: test_001">
+                </div>
+                <div class="form-group">
+                    <label>测试名称 *</label>
+                    <input type="text" id="testName" required placeholder="例如: 简单网页导航">
+                </div>
+                <div class="form-group">
+                    <label>分类 *</label>
+                    <select id="testCategory" required>
+                        <option value="basic_operations">基础操作</option>
+                        <option value="complex_workflow">复杂工作流</option>
+                        <option value="error_handling">错误处理</option>
+                        <option value="intent_understanding">意图理解</option>
+                        <option value="custom">自定义</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>描述 *</label>
+                    <textarea id="testDescription" required placeholder="测试用例的描述"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>用户意图 *</label>
+                    <textarea id="testUserIntent" required placeholder="例如: 请打开百度首页"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>预期工作流 (JSON) *</label>
+                    <textarea id="testExpectedWorkflow" class="json-editor" required placeholder='[{"action": "navigate", "params": {"url": "https://www.baidu.com"}}]'></textarea>
+                </div>
+                <div class="form-group">
+                    <label>预期结果 (JSON) *</label>
+                    <textarea id="testExpectedOutcome" class="json-editor" required placeholder='{"success": true, "minToolCalls": 1, "maxToolCalls": 2, "maxDuration": 10000}'></textarea>
+                </div>
+                <div class="form-group">
+                    <label>验证规则 (JSON)</label>
+                    <textarea id="testValidationRules" class="json-editor" placeholder='[{"type": "contains", "field": "output.title", "value": "百度"}]'></textarea>
+                </div>
+                <div class="form-group">
+                    <label>优先级</label>
+                    <select id="testPriority">
+                        <option value="low">低</option>
+                        <option value="medium" selected>中</option>
+                        <option value="high">高</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>超时时间 (毫秒)</label>
+                    <input type="number" id="testTimeout" value="60000" min="1000">
+                </div>
+                <div class="form-group">
+                    <label>标签 (逗号分隔)</label>
+                    <input type="text" id="testTags" placeholder="例如: navigation, basic">
+                </div>
+                <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 20px;">
+                    <button type="button" class="btn" onclick="closeCreateTestCaseModal()" style="background: #475569;">取消</button>
+                    <button type="submit" class="btn">创建</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 详情查看模态框 -->
+    <div id="detailModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>测试执行详情</h2>
+                <button class="close" onclick="closeDetailModal()">&times;</button>
+            </div>
+            <div id="detailContent"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:5001';
+        let dimensionChart = null;
+        let successChart = null;
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            loadData();
+        });
+
+        // 加载数据
+        async function loadData() {
+            showLoading(true);
+            clearError();
+
+            try {
+                // 获取摘要数据
+                const summary = await fetchAPI('/api/evaluate/summary');
+                const stats = await fetchAPI('/api/evaluate/stats');
+                const history = await fetchAPI('/api/evaluate/history?limit=10');
+
+                updateDashboard(summary, stats, history);
+                showLoading(false);
+                document.getElementById('dashboard').style.display = 'block';
+            } catch (error) {
+                showError('加载数据失败: ' + error.message);
+                showLoading(false);
+            }
+        }
+
+        // 更新看板
+        function updateDashboard(summary, stats, history) {
+            const metrics = summary.metrics || {};
+
+            // 更新指标卡片
+            document.getElementById('totalTests').textContent = metrics.totalTests || 0;
+            document.getElementById('successRate').textContent =
+                ((metrics.successRate || 0) * 100).toFixed(1) + '%';
+            document.getElementById('avgScore').textContent =
+                (metrics.averageScore || 0).toFixed(1);
+            document.getElementById('avgTime').textContent =
+                (metrics.averageExecutionTime || 0).toFixed(0) + 'ms';
+
+            // 更新雷达图
+            updateDimensionChart(metrics.dimensionScores || {});
+
+            // 更新成功率图表
+            updateSuccessChart(metrics);
+
+            // 更新历史记录
+            updateHistoryList(history.history || []);
+        }
+
+        // 更新维度雷达图
+        function updateDimensionChart(dimensions) {
+            const ctx = document.getElementById('dimensionChart');
+
+            if (dimensionChart) {
+                dimensionChart.destroy();
+            }
+
+            dimensionChart = new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: Object.keys(dimensions),
+                    datasets: [{
+                        label: '评分',
+                        data: Object.values(dimensions),
+                        backgroundColor: 'rgba(16, 185, 129, 0.2)',
+                        borderColor: 'rgba(16, 185, 129, 1)',
+                        borderWidth: 2,
+                        pointBackgroundColor: 'rgba(16, 185, 129, 1)',
+                        pointBorderColor: '#fff',
+                        pointHoverBackgroundColor: '#fff',
+                        pointHoverBorderColor: 'rgba(16, 185, 129, 1)'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        r: {
+                            beginAtZero: true,
+                            max: 100,
+                            ticks: { color: '#94a3b8' },
+                            grid: { color: '#334155' },
+                            pointLabels: { color: '#e2e8f0' }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            });
+        }
+
+        // 更新成功率图表
+        function updateSuccessChart(metrics) {
+            const ctx = document.getElementById('successChart');
+
+            if (successChart) {
+                successChart.destroy();
+            }
+
+            successChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['成功', '部分成功', '失败', '超时'],
+                    datasets: [{
+                        data: [
+                            (metrics.successRate || 0) * 100,
+                            (metrics.partialRate || 0) * 100,
+                            (metrics.failureRate || 0) * 100,
+                            (metrics.timeoutRate || 0) * 100
+                        ],
+                        backgroundColor: [
+                            '#10b981',
+                            '#3b82f6',
+                            '#ef4444',
+                            '#f59e0b'
+                        ],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                            labels: { color: '#e2e8f0' }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 更新历史记录列表
+        function updateHistoryList(history) {
+            const container = document.getElementById('historyList');
+            container.innerHTML = '';
+
+            if (history.length === 0) {
+                container.innerHTML = '<p style="text-align:center;color:#64748b;">暂无历史记录</p>';
+                return;
+            }
+
+            history.forEach(item => {
+                const summary = item.summary || {};
+                const scoreClass = summary.averageScore >= 80 ? 'good' :
+                                 (summary.averageScore >= 60 ? 'medium' : 'poor');
+
+                const el = document.createElement('div');
+                el.className = 'test-item';
+                el.onclick = () => showExecutionDetail(item.executionId);
+                el.innerHTML = `
+                    <div class="test-item-header">
+                        <div class="test-name">${item.executionId}</div>
+                        <div class="test-score ${scoreClass}">${(summary.averageScore || 0).toFixed(1)}</div>
+                    </div>
+                    <div class="test-meta">
+                        <span>时间: ${new Date(item.timestamp).toLocaleString('zh-CN')}</span>
+                        <span>成功: ${((summary.successRate || 0) * 100).toFixed(0)}%</span>
+                        <span>平均: ${(summary.averageExecutionTime || 0).toFixed(0)}ms</span>
+                    </div>
+                `;
+                container.appendChild(el);
+            });
+        }
+
+        // 切换标签页
+        function switchTab(tabName) {
+            // 更新标签按钮
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            event.target.classList.add('active');
+
+            // 更新内容
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            document.getElementById(tabName + '-tab').classList.add('active');
+
+            // 加载对应数据
+            if (tabName === 'tests') {
+                loadTestCases();
+            }
+        }
+
+        // 加载测试用例
+        async function loadTestCases() {
+            try {
+                const data = await fetchAPI('/api/evaluate/test-cases');
+                const container = document.getElementById('testCasesList');
+                container.innerHTML = '';
+
+                if (data.test_cases.length === 0) {
+                    container.innerHTML = '<p style="text-align:center;color:#64748b;">暂无测试用例</p>';
+                    return;
+                }
+
+                data.test_cases.forEach(testCase => {
+                    const el = document.createElement('div');
+                    el.className = 'test-item';
+                    el.innerHTML = `
+                        <div class="test-case-item">
+                            <div style="flex: 1;">
+                                <div class="test-item-header">
+                                    <div class="test-name">${testCase.id} - ${testCase.name}</div>
+                                    <span class="badge success">${testCase.category}</span>
+                                </div>
+                                <div class="test-meta">
+                                    <span>描述: ${testCase.description}</span>
+                                </div>
+                                <div class="test-meta">
+                                    <span>意图: ${testCase.user_intent}</span>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    container.appendChild(el);
+                });
+            } catch (error) {
+                showError('加载测试用例失败: ' + error.message);
+            }
+        }
+
+        // 显示创建测试用例模态框
+        function showCreateTestCaseModal() {
+            document.getElementById('createTestCaseModal').classList.add('active');
+        }
+
+        // 关闭创建测试用例模态框
+        function closeCreateTestCaseModal() {
+            document.getElementById('createTestCaseModal').classList.remove('active');
+            document.getElementById('createTestCaseForm').reset();
+        }
+
+        // 处理创建测试用例
+        async function handleCreateTestCase(event) {
+            event.preventDefault();
+            
+            try {
+                // 解析JSON字段
+                let expectedWorkflow, expectedOutcome, validationRules;
+                
+                try {
+                    expectedWorkflow = JSON.parse(document.getElementById('testExpectedWorkflow').value);
+                } catch (e) {
+                    showError('预期工作流JSON格式错误: ' + e.message);
+                    return;
+                }
+                
+                try {
+                    expectedOutcome = JSON.parse(document.getElementById('testExpectedOutcome').value);
+                } catch (e) {
+                    showError('预期结果JSON格式错误: ' + e.message);
+                    return;
+                }
+                
+                const validationRulesValue = document.getElementById('testValidationRules').value.trim();
+                if (validationRulesValue) {
+                    try {
+                        validationRules = JSON.parse(validationRulesValue);
+                    } catch (e) {
+                        showError('验证规则JSON格式错误: ' + e.message);
+                        return;
+                    }
+                } else {
+                    validationRules = [];
+                }
+                
+                // 解析标签
+                const tagsValue = document.getElementById('testTags').value.trim();
+                const tags = tagsValue ? tagsValue.split(',').map(t => t.trim()).filter(t => t) : [];
+                
+                const testCaseData = {
+                    id: document.getElementById('testId').value.trim(),
+                    name: document.getElementById('testName').value.trim(),
+                    category: document.getElementById('testCategory').value,
+                    description: document.getElementById('testDescription').value.trim(),
+                    user_intent: document.getElementById('testUserIntent').value.trim(),
+                    expected_workflow: expectedWorkflow,
+                    expected_outcome: expectedOutcome,
+                    validation_rules: validationRules,
+                    priority: document.getElementById('testPriority').value,
+                    timeout: parseInt(document.getElementById('testTimeout').value) || 60000,
+                    tags: tags
+                };
+                
+                await fetchAPI('/api/evaluate/test-cases', {
+                    method: 'POST',
+                    body: JSON.stringify(testCaseData)
+                });
+                
+                closeCreateTestCaseModal();
+                await loadTestCases();
+                showError(''); // 清除错误
+                alert('测试用例创建成功！');
+            } catch (error) {
+                showError('创建测试用例失败: ' + error.message);
+            }
+        }
+
+        // 删除测试用例
+        async function deleteTestCase(testId) {
+            if (!confirm(`确定要删除测试用例 "${testId}" 吗？`)) {
+                return;
+            }
+            
+            try {
+                await fetchAPI(`/api/evaluate/test-cases/${testId}`, {
+                    method: 'DELETE'
+                });
+                await loadTestCases();
+                showError(''); // 清除错误
+            } catch (error) {
+                showError('删除测试用例失败: ' + error.message);
+            }
+        }
+
+        // 显示执行详情
+        async function showExecutionDetail(executionId) {
+            try {
+                const result = await fetchAPI(`/api/evaluate/results/${executionId}`);
+                const modal = document.getElementById('detailModal');
+                const content = document.getElementById('detailContent');
+                
+                let html = `
+                    <div class="log-section">
+                        <h3>执行信息</h3>
+                        <div class="log-content">执行ID: ${result.executionId}
+时间: ${new Date(result.timestamp).toLocaleString('zh-CN')}
+测试用例数: ${result.testCases?.length || 0}</div>
+                    </div>
+                `;
+                
+                if (result.aggregate) {
+                    html += `
+                        <div class="log-section">
+                            <h3>汇总指标</h3>
+                            <div class="log-content">${JSON.stringify(result.aggregate, null, 2)}</div>
+                        </div>
+                    `;
+                }
+                
+                if (result.executionResults && result.executionResults.length > 0) {
+                    html += '<div class="log-section"><h3>执行结果</h3>';
+                    result.executionResults.forEach((execResult, index) => {
+                        const testCase = result.testCases?.[index];
+                        html += `
+                            <div style="margin-bottom: 15px; padding: 15px; background: #0f172a; border-radius: 6px; border: 1px solid #334155;">
+                                <div style="font-weight: 600; margin-bottom: 10px; color: #10b981;">
+                                    ${testCase?.name || execResult.testCaseId} (${execResult.status})
+                                </div>
+                                <div class="log-content" style="max-height: 200px;">${JSON.stringify(execResult, null, 2)}</div>
+                            </div>
+                        `;
+                    });
+                    html += '</div>';
+                }
+                
+                if (result.metrics && result.metrics.length > 0) {
+                    html += `
+                        <div class="log-section">
+                            <h3>指标详情</h3>
+                            <div class="log-content">${JSON.stringify(result.metrics, null, 2)}</div>
+                        </div>
+                    `;
+                }
+                
+                content.innerHTML = html;
+                modal.classList.add('active');
+            } catch (error) {
+                showError('加载详情失败: ' + error.message);
+            }
+        }
+
+        // 关闭详情模态框
+        function closeDetailModal() {
+            document.getElementById('detailModal').classList.remove('active');
+        }
+
+        // 运行所有测试（使用SSE流式）
+        async function runAllTests() {
+            if (!confirm('确定要运行所有测试吗？这可能需要几分钟时间。')) {
+                return;
+            }
+
+            showLoading(true);
+            clearError();
+
+            try {
+                // 使用SSE流式接口
+                await runTestsWithStream({ run_all: true });
+            } catch (error) {
+                showError('运行测试失败: ' + error.message);
+                showLoading(false);
+            }
+        }
+
+        // 使用SSE流式运行测试
+        async function runTestsWithStream(request) {
+            return new Promise((resolve, reject) => {
+                const url = API_URL + '/api/evaluate/run/stream';
+                
+                fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(request)
+                }).then(async (response) => {
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                    }
+
+                    const reader = response.body?.getReader();
+                    const decoder = new TextDecoder();
+
+                    if (!reader) {
+                        throw new Error('Response body is null');
+                    }
+
+                    let executionId = null;
+                    let totalTests = 0;
+                    let completedTests = 0;
+
+                    try {
+                        while (true) {
+                            const { done, value } = await reader.read();
+                            
+                            if (done) {
+                                break;
+                            }
+
+                            // 解码数据块
+                            const chunk = decoder.decode(value, { stream: true });
+                            const lines = chunk.split('\n');
+
+                            for (const line of lines) {
+                                if (line.trim().startsWith(':')) {
+                                    continue;
+                                }
+
+                                if (line.startsWith('data: ')) {
+                                    try {
+                                        const data = JSON.parse(line.substring(6));
+                                        
+                                        // 处理不同类型的事件
+                                        switch (data.type) {
+                                            case 'start':
+                                                executionId = data.executionId;
+                                                totalTests = data.total;
+                                                updateProgress(0, totalTests, '开始执行测试...');
+                                                break;
+                                            
+                                            case 'test_start':
+                                                updateProgress(data.index - 1, data.total, `正在执行测试: ${data.testId}`);
+                                                break;
+                                            
+                                            case 'test_complete':
+                                                completedTests = data.index || (completedTests + 1);
+                                                updateProgress(completedTests, totalTests, `测试完成: ${data.testId} (${data.result.status})`);
+                                                break;
+                                            
+                                            case 'test_error':
+                                                completedTests = data.index || (completedTests + 1);
+                                                updateProgress(completedTests, totalTests, `测试错误: ${data.testId} - ${data.error}`);
+                                                break;
+                                            
+                                            case 'complete':
+                                                updateProgress(totalTests, totalTests, '所有测试完成！');
+                                                setTimeout(async () => {
+                                                    await loadData();
+                                                    showLoading(false);
+                                                    resolve(data);
+                                                }, 500);
+                                                return;
+                                            
+                                            case 'error':
+                                                throw new Error(data.error || 'Unknown error');
+                                        }
+                                    } catch (e) {
+                                        console.error('Error parsing SSE message:', e, line);
+                                    }
+                                }
+                            }
+                        }
+                    } finally {
+                        reader.releaseLock();
+                    }
+                }).catch((error) => {
+                    console.error('Stream error:', error);
+                    showError('运行测试失败: ' + error.message);
+                    showLoading(false);
+                    reject(error);
+                });
+            });
+        }
+
+        // 更新进度显示
+        function updateProgress(current, total, message) {
+            const loadingEl = document.getElementById('loadingIndicator');
+            if (loadingEl) {
+                const progressText = total > 0 
+                    ? `进度: ${current}/${total} (${((current / total) * 100).toFixed(0)}%)`
+                    : '执行中...';
+                loadingEl.innerHTML = `
+                    <div class="spinner"></div>
+                    <p>${progressText}</p>
+                    <p style="font-size: 14px; color: #94a3b8; margin-top: 10px;">${message}</p>
+                `;
+            }
+        }
+
+        // 刷新数据
+        function refreshData() {
+            loadData();
+        }
+
+        // API 请求
+        async function fetchAPI(endpoint, options = {}) {
+            try {
+                const response = await fetch(API_URL + endpoint, {
+                    headers: {
+                        'Content-Type': 'application/json',
+                        ...options.headers
+                    },
+                    ...options
+                });
+
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    let errorMessage = `HTTP ${response.status}: ${response.statusText}`;
+                    try {
+                        const errorJson = JSON.parse(errorText);
+                        errorMessage = errorJson.detail || errorMessage;
+                    } catch (e) {
+                        if (errorText) {
+                            errorMessage = errorText;
+                        }
+                    }
+                    throw new Error(errorMessage);
+                }
+
+                return response.json();
+            } catch (error) {
+                if (error.name === 'TypeError' && error.message.includes('fetch')) {
+                    throw new Error('无法连接到服务器，请确保后端服务正在运行');
+                }
+                throw error;
+            }
+        }
+
+        // 显示/隐藏加载动画
+        function showLoading(show) {
+            document.getElementById('loadingIndicator').style.display = show ? 'block' : 'none';
+        }
+
+        // 显示错误
+        function showError(message) {
+            const container = document.getElementById('errorContainer');
+            container.innerHTML = `<div class="error">错误: ${message}</div>`;
+        }
+
+        // 清除错误
+        function clearError() {
+            document.getElementById('errorContainer').innerHTML = '';
+        }
+
+        // 点击模态框外部关闭
+        window.onclick = function(event) {
+            const createModal = document.getElementById('createTestCaseModal');
+            const detailModal = document.getElementById('detailModal');
+            if (event.target === createModal) {
+                closeCreateTestCaseModal();
+            }
+            if (event.target === detailModal) {
+                closeDetailModal();
+            }
+        }
+    </script>
+</body>
+</html>

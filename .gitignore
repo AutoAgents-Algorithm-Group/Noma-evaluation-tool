@@ -1,0 +1,59 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# 虚拟环境
+venv/
+ENV/
+env/
+
+# 日志文件
+logs/
+*.log
+
+# 测试结果
+results/
+!results/.gitkeep
+
+# 配置文件（保留示例）
+config/config.yaml
+!config/config.yaml.example
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# 临时文件
+*.tmp
+*.bak
+*.cache
+
+# Node modules (如果前端使用npm)
+node_modules/
+package-lock.json
+
+# 系统文件
+.DS_Store
+Thumbs.db

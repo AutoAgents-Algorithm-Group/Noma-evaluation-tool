@@ -1,0 +1,51 @@
+[
+  {
+    "id": "example_001",
+    "name": "自定义搜索测试",
+    "category": "basic_operations",
+    "description": "这是一个示例测试用例，展示如何创建自定义测试",
+    "user_intent": "请帮我在Google搜索'Claude AI'",
+    "expected_workflow": [
+      {
+        "action": "navigate",
+        "params": {
+          "url": "https://www.google.com"
+        }
+      },
+      {
+        "action": "fill",
+        "params": {
+          "selector": "input[name='q']",
+          "value": "Claude AI"
+        }
+      },
+      {
+        "action": "click",
+        "params": {
+          "selector": "input[type='submit']"
+        }
+      }
+    ],
+    "expected_outcome": {
+      "success": true,
+      "minToolCalls": 3,
+      "maxToolCalls": 5,
+      "maxDuration": 15000
+    },
+    "validation_rules": [
+      {
+        "type": "contains",
+        "field": "output.url",
+        "value": "google.com/search"
+      },
+      {
+        "type": "contains",
+        "field": "output.content",
+        "value": "Claude"
+      }
+    ],
+    "priority": "medium",
+    "timeout": 60000,
+    "tags": ["search", "google", "example"]
+  }
+]

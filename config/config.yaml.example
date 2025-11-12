@@ -1,0 +1,61 @@
+# Noma Extension 评估工具配置
+
+# Noma Extension 后端配置
+noma_backend_url: "http://localhost:8000"
+noma_extension_id: ""  # 可选：Chrome扩展ID
+
+# 测试执行配置
+execution:
+  timeout: 60000  # 单个测试超时时间（毫秒）
+  retry_count: 2  # 失败重试次数
+  parallel_tests: 3  # 并行执行测试数量
+  delay_between_tests: 1000  # 测试间延迟（毫秒）
+
+# 评估权重配置
+weights:
+  dimension:
+    success: 0.3
+    accuracy: 0.3
+    efficiency: 0.2
+    reliability: 0.2
+
+  category:
+    basic_operations: 0.2
+    complex_workflow: 0.4
+    error_handling: 0.2
+    intent_understanding: 0.2
+
+# 告警阈值
+thresholds:
+  min_success_rate: 0.80  # 最低成功率
+  max_avg_execution_time: 30000  # 平均执行时间上限（毫秒）
+  max_error_rate: 0.10  # 最大错误率
+  min_intent_match: 85  # 最低意图匹配分数
+  min_overall_score: 75  # 最低综合评分
+
+# 数据存储配置
+storage:
+  results_dir: "results"
+  max_history_days: 30  # 保留历史数据天数
+  auto_cleanup: true
+
+# API服务配置
+api:
+  host: "0.0.0.0"
+  port: 5001
+  cors_origins:
+    - "http://localhost:3000"
+    - "http://localhost:3001"
+
+# 日志配置
+logging:
+  level: "INFO"  # DEBUG, INFO, WARNING, ERROR
+  file: "logs/evaluation.log"
+  max_size: "10MB"
+  backup_count: 5
+
+# 报告配置
+reporting:
+  format: "html"  # html, json, pdf
+  include_screenshots: true
+  include_detailed_logs: false
